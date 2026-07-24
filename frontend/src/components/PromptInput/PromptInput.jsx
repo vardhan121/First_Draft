@@ -1,29 +1,87 @@
-import { useState } from "react";
+import {useState} from "react";
+import axios from "axios";
 
-export default function PromptInput() {
 
-    const [prompt,setPrompt]=useState("");
+export default function PromptInput({ onFilterGenerated }){
 
-    return(
 
-        <div>
+const [prompt,setPrompt]=useState("");
 
-            <input
+const [result,setResult]=useState(null);
 
-            value={prompt}
-            onChange={(e)=>setPrompt(e.target.value)}
-            placeholder="Describe your filter..."
 
-            />
 
-            <button>
+async function generate(){
 
-                Generate
+if(!prompt.trim()) return;
 
-            </button>
+const response =
+await axios.post(
+"http://127.0.0.1:8000/generate",
+{
+prompt:prompt
+}
+);
 
-        </div>
+const data = response.data;
 
-    )
+setResult(data);
+
+if(onFilterGenerated){
+	onFilterGenerated(data);
+}
+
+
+}
+
+
+
+
+return(
+
+<div>
+
+
+<input
+
+value={prompt}
+
+onChange={
+(e)=>setPrompt(e.target.value)
+}
+
+placeholder="Describe your filter"
+
+/>
+
+
+<button onClick={generate}>
+
+Generate
+
+</button>
+
+
+
+{
+result &&
+
+<pre>
+
+{JSON.stringify(
+result,
+null,
+2
+)}
+
+</pre>
+
+}
+
+
+
+</div>
+
+)
 
 }

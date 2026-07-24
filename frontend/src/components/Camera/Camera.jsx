@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { createFaceLandmarker } from "../../services/faceTracker";
 
-export default function Camera() {
+export default function Camera({ onFaceDetected }) {
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
@@ -9,6 +9,7 @@ export default function Camera() {
     useEffect(() => {
 
         let faceLandmarker;
+        let animationFrameId;
 
         async function start() {
 
@@ -47,28 +48,35 @@ export default function Camera() {
                 if(results.faceLandmarks.length>0){
 
                     const landmarks = results.faceLandmarks[0];
+                    const xs = landmarks.map(point => point.x);
+                    const ys = landmarks.map(point => point.y);
+                    const minX = Math.min(...xs);
+                    const maxX = Math.max(...xs);
+                    const minY = Math.min(...ys);
+                    const maxY = Math.max(...ys);
 
-                    ctx.fillStyle="red";
+                    const x = minX * canvas.width;
+                    const y = minY * canvas.height;
+                    const width = (maxX - minX) * canvas.width;
+                    const height = (maxY - minY) * canvas.height;
 
-                    landmarks.forEach(point=>{
+                    if(onFaceDetected){
+                        onFaceDetected({
+                            x,
+                            y,
+                            width,
+                            height,
+                            centerX: x + width / 2,
+                            centerY: y + height / 2,
+                            landmarks
+                        });
+                    }
 
-                        ctx.beginPath();
-
-                        ctx.arc(
-                            point.x*canvas.width,
-                            point.y*canvas.height,
-                            2,
-                            0,
-                            Math.PI*2
-                        );
-
-                        ctx.fill();
-
-                    });
-
+                } else if(onFaceDetected){
+                    onFaceDetected(null);
                 }
 
-                requestAnimationFrame(predict);
+                animationFrameId = requestAnimationFrame(predict);
 
             }
 
@@ -78,14 +86,19 @@ export default function Camera() {
 
         start();
 
-    },[]);
+        return () => {
+            cancelAnimationFrame(animationFrameId);
+        };
+
+    },[onFaceDetected]);
 
     return(
 
         <div 
 style={{
     position:"relative",
-    width:"700px"
+    width:"700px",
+    maxWidth:"100%"
 }}>
 
             <video
@@ -100,6 +113,7 @@ style={{
 
             style={{
     width:"700px",
+    maxWidth:"100%",
     display:"block"
 }}
 
